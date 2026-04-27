@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 PERPUSTAKAAN SYAHRAN DWI FACHRI</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #020617;
+            --panel: #0f172a;
+            --neon: #00f5ff;
+            --neon2: #7c3aed;
+            --text: #e5e7eb;
+        }
+
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background: radial-gradient(circle at top, #020617, #000);
+            color: var(--text);
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            animation: fadeIn 0.8s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h2 {
+            text-align: center;
+            color: var(--neon);
+            text-shadow: 0 0 10px var(--neon);
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid var(--neon);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 15px var(--neon);
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 12px;
+            background: black;
+            border: 1px solid var(--neon);
+            color: var(--neon);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+        }
+
+        input, select {
+            background: #020617;
+            border: 1px solid #334155;
+            color: white;
+            padding: 10px;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--neon);
+        }
+
+        .btn {
+            background: linear-gradient(45deg, var(--neon), var(--neon2));
+            border: none;
+            color: black;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 6px;
+            transition: 0.3s;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 10px var(--neon2);
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(2, 6, 23, 0.9);
+            border: 1px solid var(--neon);
+            margin-top: 20px;
+        }
+
+        th {
+            background: #020617;
+            color: var(--neon);
+            padding: 12px;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        td {
+            padding: 12px;
+            border-top: 1px solid #1e293b;
+            font-size: 13px;
+        }
+
+        .badge {
+            border: 1px solid var(--neon2);
+            color: var(--neon2);
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+
+        pre {
+            background: black;
+            color: #00ff9f;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 12px;
+            overflow-x: auto;
+            border: 1px solid #334155;
+        }
+
+        .action-link {
+            text-decoration: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>🤖 PERPUSTAKAAN SYAHRAN DWI FACHRI</h2>
+
+    <input type="text" id="searchBox" class="search-bar" placeholder="🔍 Scan Buku (Cari Judul atau Kode)..." onkeyup="renderTable()">
+
+    <div class="card">
+        <form id="bookForm" class="grid">
+            <input type="hidden" id="editId">
+            <input type="text" id="kode_buku" placeholder="Kode" required>
+            <input type="text" id="judul" placeholder="Judul" required>
+            <input type="text" id="penulis" placeholder="Penulis" required>
+            <select id="kategori">
+                <option value="Teknologi">Teknologi</option>
+                <option value="Novel">Novel</option>
+                <option value="Filsafat">Filsafat</option>
+                <option value="Sains">Sains</option>
+                <option value="Ekonomi">Ekonomi</option>
+                <option value="Sejarah">Sejarah</option>
+                <option value="Agama">Agama</option>
+                <option value="Komik">Komik</option>
+            </select>
+            <input type="number" id="stok" placeholder="Stok" value="1">
+            <button type="submit" id="submitBtn" class="btn">SAVE</button>
+        </form>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Kode</th>
+                    <th>Judul</th>
+                    <th>Penulis</th>
+                    <th>Kategori</th>
+                    <th>Stok</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="bookTableBody">
+                </tbody>
+        </table>
+    </div>
+
+    <h4>📡 DATA </h4>
+    <pre id="jsonPreview"></pre>
+
+</div>
+
+<script>
+    // Database Simulasi (LocalStorage)
+    let books = JSON.parse(localStorage.getItem('robotLibData')) || [
+        { id: Date.now(), kode_buku: 'BOT-01', judul: 'Cybernetics Core', penulis: 'Isaac Asimov', kategori: 'Teknologi', stok: 12 }
+    ];
+
+    const form = document.getElementById('bookForm');
+    const tableBody = document.getElementById('bookTableBody');
+    const jsonPreview = document.getElementById('jsonPreview');
+    const submitBtn = document.getElementById('submitBtn');
+
+    // Fungsi Simpan (Insert & Update)
+    form.onsubmit = (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editId').value;
+        const bookData = {
+            id: id ? parseInt(id) : Date.now(),
+            kode_buku: document.getElementById('kode_buku').value,
+            judul: document.getElementById('judul').value,
+            penulis: document.getElementById('penulis').value,
+            kategori: document.getElementById('kategori').value,
+            stok: document.getElementById('stok').value
+        };
+
+        if (id) {
+            // Update
+            books = books.map(b => b.id === parseInt(id) ? bookData : b);
+            submitBtn.innerText = "SAVE";
+            document.getElementById('kode_buku').readOnly = false;
+        } else {
+            // Insert
+            books.push(bookData);
+        }
+
+        localStorage.setItem('robotLibData', JSON.stringify(books));
+        form.reset();
+        document.getElementById('editId').value = '';
+        renderTable();
+    };
+
+    // Fungsi Render Tampilan Tabel
+    function renderTable() {
+        const query = document.getElementById('searchBox').value.toLowerCase();
+        const filteredBooks = books.filter(b => 
+            b.judul.toLowerCase().includes(query) || 
+            b.kode_buku.toLowerCase().includes(query) ||
+            b.penulis.toLowerCase().includes(query)
+        );
+
+        tableBody.innerHTML = '';
+        filteredBooks.forEach(b => {
+            tableBody.innerHTML += `
+                <tr>
+                    <td>${b.kode_buku}</td>
+                    <td>${b.judul}</td>
+                    <td>${b.penulis}</td>
+                    <td><span class="badge">${b.kategori}</span></td>
+                    <td>${b.stok}</td>
+                    <td>
+                        <span class="action-link" style="color:cyan" onclick="editBook(${b.id})">Edit</span> |
+                        <span class="action-link" style="color:red" onclick="deleteBook(${b.id})">Hapus</span>
+                    </td>
+                </tr>
+            `;
+        });
+
+        // Update Tampilan 
+        jsonPreview.innerText = .stringify(filteredBooks, null, 4);
+    }
+
+    // Fungsi Edit
+    window.editBook = (id) => {
+        const book = books.find(b => b.id === id);
+        document.getElementById('editId').value = book.id;
+        document.getElementById('kode_buku').value = book.kode_buku;
+        document.getElementById('kode_buku').readOnly = true;
+        document.getElementById('judul').value = book.judul;
+        document.getElementById('penulis').value = book.penulis;
+        document.getElementById('kategori').value = book.kategori;
+        document.getElementById('stok').value = book.stok;
+        submitBtn.innerText = "UPDATE";
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    // Fungsi Hapus
+    window.deleteBook = (id) => {
+        if (confirm('Akses Dibatalkan! Hapus data permanen?')) {
+            books = books.filter(b => b.id !== id);
+            localStorage.setItem('robotLibData', JSON.stringify(books));
+            renderTable();
+        }
+    };
+
+    // Jalankan render saat pertama kali buka
+    renderTable();
+</script>
+
+</body>
+</html>
